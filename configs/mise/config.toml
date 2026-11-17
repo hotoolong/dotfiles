@@ -6,3 +6,4 @@ idiomatic_version_file_enable_tools = ["ruby"]
 ruby = "4.0"
 "gem:rbgrep" = "latest"
 herdr = "latest"
+"github:tomasz-tomczyk/crit" = "latest"
