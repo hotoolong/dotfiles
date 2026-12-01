@@ -3,7 +3,8 @@
 
 SCRIPT_DIR=$(cd $(dirname $0); pwd)
 SETUP_FILES=`ls -1a | grep -E '^\.' | grep -v -E '^(\.|\.\.|\.git|\.gitignore|\.config|bin)$'`
-CONFIGS=`ls -1a ${SCRIPT_DIR}/configs/. | grep -v -E '^(\.|\.\.|\.git)$'`
+# ~/.config/herdr にはソケットやセッションも置かれるため、ディレクトリごとではなくファイル単位でリンクする
+CONFIGS=`ls -1a ${SCRIPT_DIR}/configs/. | grep -v -E '^(\.|\.\.|\.git|herdr)$'`
 BINS=`ls -1a ${SCRIPT_DIR}/bin/. | grep -v -E '^(\.|\.\.|\.git)$'`
 
 if [[ "$SHELL" != */fish ]]; then
@@ -39,6 +40,11 @@ function create_config_symbolic_links() {
   do
     create_symbolic_link "${SCRIPT_DIR}/configs/${file}" "${HOME}/.config/${file}"
   done
+}
+
+function create_herdr_symbolic_links() {
+  mkdir -p "${HOME}/.config/herdr"
+  create_symbolic_link "${SCRIPT_DIR}/configs/herdr/config.toml" "${HOME}/.config/herdr/config.toml"
 }
 
 function create_bin_symbolic_links() {
@@ -88,6 +94,27 @@ function setup_claude_code() {
   fi
 }
 
+function setup_herdr_plugins() {
+  local herdr_bin
+  herdr_bin=$(command -v herdr || "${HOME}/.local/bin/mise" which herdr 2>/dev/null)
+  if [ -z "$herdr_bin" ]; then
+    echo "skip herdr plugin setup (herdr command not found)"
+    return 0
+  fi
+
+  local installed
+  installed=$("$herdr_bin" plugin list 2>/dev/null)
+  while IFS= read -r plugin || [ -n "$plugin" ]; do
+    [ -z "$plugin" ] && continue
+    if grep -qF "github:${plugin}@" <<< "$installed"; then
+      echo "skip herdr plugin: $plugin (already installed)"
+    else
+      echo "install herdr plugin: $plugin"
+      "$herdr_bin" plugin install -y "$plugin"
+    fi
+  done < "${SCRIPT_DIR}/configs/herdr/plugins"
+}
+
 function install_rust() {
   if command -v rustc &> /dev/null; then
     rustup update stable
@@ -123,8 +150,10 @@ function error() {
 (
   create_symbolic_links &&
   create_config_symbolic_links &&
+  create_herdr_symbolic_links &&
   create_bin_symbolic_links &&
   install_rust &&
   install_mise &&
+  setup_herdr_plugins &&
   setup_claude_code
 ) || error
