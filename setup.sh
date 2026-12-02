@@ -51,6 +51,19 @@ function create_bin_symbolic_links() {
   done
 }
 
+function setup_task_cli() {
+  local repo_dir="${HOME}/ghq/github.com/hotoolong/t"
+  if [ ! -d "$repo_dir" ]; then
+    echo "clone hotoolong/t"
+    # private リポジトリなので認証のない環境では失敗する。t が無くても他の setup は続けたい
+    git clone ssh://git@github.com/hotoolong/t.git "$repo_dir" || {
+      echo "skip t setup (clone failed)"
+      return 0
+    }
+  fi
+  create_symbolic_link "${repo_dir}/t" "${HOME}/bin/t"
+}
+
 function setup_claude_code() {
   if ! command -v claude &> /dev/null; then
     echo "skip Claude Code setup (claude command not found)"
@@ -124,6 +137,7 @@ function error() {
   create_symbolic_links &&
   create_config_symbolic_links &&
   create_bin_symbolic_links &&
+  setup_task_cli &&
   install_rust &&
   install_mise &&
   setup_claude_code
