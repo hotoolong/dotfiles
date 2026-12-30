@@ -2,6 +2,10 @@
 auto_install = false
 idiomatic_version_file_enable_tools = ["ruby"]
 
+[settings.ruby]
+compile = true
+ruby_build_opts = "--enable-yjit --enable-zjit"
+
 [tools]
 ruby = "4.0"
 "gem:rbgrep" = "latest"
